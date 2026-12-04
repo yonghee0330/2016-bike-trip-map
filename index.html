@@ -40,6 +40,8 @@
   .day .place { font-size:13px; color:var(--accent2); }
   .day .dist { font-size:12.5px; color:var(--muted); margin:2px 0 8px; }
   .day .dist b { color:var(--ink); font-weight:600; }
+  .day .wx { font-size:12.5px; color:var(--muted); margin:-4px 0 8px; }
+  .day .wx b { color:var(--ink); font-weight:600; }
   .ph { display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:4px; margin:6px 0 10px; }
   .ph img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:5px; cursor:zoom-in; background:#eee; }
   .day ul { margin:0; padding-left:18px; } .day li { margin:2px 0; font-size:14.5px; }
@@ -65,6 +67,7 @@
   @keyframes fb { 0% { opacity:0; } 50% { opacity:1; } }
   @keyframes bob { to { transform:translateY(-1.2px); } }
   @keyframes wave { to { transform:skewY(8deg) scaleX(.85); } }
+  @media (max-width:860px) { .leaflet-control-attribution { font-size:8.5px; line-height:1.25; } }
   @media (max-width:860px) { main { grid-template-columns:1fr; } #mapwrap { position:sticky; top:0; height:38vh; z-index:500; order:-1; } #list { padding:8px 14px 40vh; } }
   @media print { #mapwrap, nav { display:none; } main { display:block; } .day { break-inside:avoid; } }
 </style>
@@ -74,7 +77,7 @@
   <h1>2016 자전거 여행 — 하루 메모 지도</h1>
   <div class="sub" id="sub"></div>
   <nav id="nav"></nav>
-  <p class="note">여행하며 쓴 일지를 바탕으로 하루씩 메모 형태로 정리했습니다(AI 정리, 개조식). 만난 사람들은 이름 없이 역할로만 적었고, 사진 속 개인정보 글씨는 흐리게 처리했습니다.
+  <p class="note">여행하며 쓴 일지를 바탕으로 하루씩 메모 형태로 정리했습니다(AI 정리, 개조식). 만난 사람들은 이름 없이 역할로만 적었고, 사진 속 개인정보 글씨는 흐리게 처리했습니다. 날씨는 2016년 그날 그 근처의 기상 재분석 자료(Open-Meteo)라 실제와 조금 다를 수 있습니다.
     아래로 내리면 그날의 위치로 지도와 캐릭터가 따라 움직입니다.</p>
   <div class="legend"><span><i style="border-top:6px solid #8a8f94"></i>그날 이동</span><span><i style="border-top:3px solid #8a8f94"></i>지나온 길</span><span><i style="border-top:2px solid #c9c5bc"></i>전체 동선</span><span><i style="border-top:2px dashed #8a8f94"></i>차·기차·비행기로 건너뛴 구간(추정)</span><span>○ 사진이 없어 앞뒤 날로 짐작한 위치</span></div>
 </header>
@@ -154,6 +157,17 @@ const dayNo = d => Math.round((new Date(d) - new Date(T.start)) / 864e5) + 1;
 const hav = (a, b) => { const r = x => x * Math.PI / 180, dl = r(b[0]-a[0]), dn = r(b[1]-a[1]);
   const h = Math.sin(dl/2)**2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dn/2)**2; return 12742 * Math.asin(Math.sqrt(h)); };
 
+// 그날 날씨 한 줄(Open-Meteo 과거 날씨, 재분석 자료)
+function wxLine(w, est) {
+  if (!w) return '';
+  const k = w.sn >= .5 ? ['❄️', '눈'] : w.pr >= 10 ? ['🌧️', '비 많이'] : w.pr >= 1 ? ['🌧️', '비'] : w.pr >= .2 ? ['🌦️', '약한 비']
+    : w.c <= 1 ? ['☀️', '맑음'] : w.c === 2 ? ['🌤️', '구름 조금'] : ['☁️', '흐림'];
+  const bits = [`<b>${k[0]} ${k[1]}</b>`, `${w.lo}~${w.hi}°C`];
+  if (w.sn >= .5) bits.push(`눈 ${w.sn}cm`); else if (w.pr >= 1) bits.push(`비 ${w.pr}mm`);
+  if (w.wind >= 30) bits.push(`바람 셈 ${w.wind}km/h`);
+  return `<div class="wx" title="2016년 그날 그 근처의 기상 재분석 자료(Open-Meteo). 실제 관측과 다를 수 있습니다.">${bits.join(' · ')} <span>· 그날 그 근처 날씨${est ? '(위치 짐작)' : ''}</span></div>`;
+}
+
 // 경로 점마다 구간 색, 큰 점프는 점선
 const ptSeg = []; DAYS.forEach(x => { if (x.r) for (let i = x.r[0]; i <= x.r[1]; i++) ptSeg[i] = x.seg; });
 const JUMP = 250;
@@ -176,8 +190,12 @@ const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZ
 let tileOk = false;
 osm.on('tileload', () => { tileOk = true; });
 osm.on('tileerror', () => { if (!tileOk && !simple) toSimple(); });
+// 위성 사진: 2016년 Sentinel-2 위성 사진을 구름 없이 이은 지도(EOX, CC BY 4.0)
+const sat = L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg', { maxZoom:19, maxNativeZoom:15,
+  attribution:'위성: <a href="https://s2maps.eu">Sentinel-2 cloudless 2016</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016, CC BY 4.0)' });
+const baseCtl = L.control.layers({ '길 지도':osm, '위성 사진(2016)':sat }, null, { position:'topright', collapsed:false }).addTo(map);
 function toSimple() {
-  simple = true; map.removeLayer(osm); map.setMaxZoom(7);
+  simple = true; map.removeLayer(osm); map.removeLayer(sat); map.removeControl(baseCtl); map.setMaxZoom(7);
   map.attributionControl.addAttribution('경계: Natural Earth · Datamaps');
   try {
     const topo = Datamap.prototype.worldTopo;
@@ -195,6 +213,7 @@ function toSimple() {
 }
 const overlay = lines(0, R.length - 1, s => ({ color:SEGS[s].color, weight:2, opacity:.35 })); overlay.forEach(l => l.addTo(map));
 const past = L.layerGroup().addTo(map), today = L.layerGroup().addTo(map);
+map.attributionControl.addAttribution('날씨: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0)');
 
 // 캐릭터
 const charEl = L.divIcon({ className:'char', html:'<div class="flip"></div>', iconSize:[64,56], iconAnchor:[32,51] });
@@ -258,6 +277,7 @@ DAYS.forEach((x, i) => {
     <h3>${esc(x.title || x.place || '기록')}</h3>
     <div class="place">${esc(x.place)}</div>
     ${dist ? `<div class="dist">${dist}</div>` : '<div style="height:6px"></div>'}
+    ${wxLine(x.w, x.est)}
     ${x.img.length ? `<div class="ph">${x.img.map(p => `<img loading="lazy" src="${p.src}" data-cap="${x.d.replace(/-/g,'.')} ${p.t}" alt="">`).join('')}</div>` : ''}
     ${x.memo.length ? `<ul>${x.memo.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
     ${x.food ? `<div class="row"><b>돈·밥</b>${esc(x.food)}</div>` : ''}
