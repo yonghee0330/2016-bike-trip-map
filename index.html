@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2016 자전거 여행 — 하루 메모 지도</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/datamaps@0.5.9/dist/datamaps.world.min.js"></script>
+<script src="data.js"></script>
+<style>
+  :root { --ink:#24303a; --muted:#6b7680; --line:#e4e0d8; --paper:#faf8f3; --card:#fff; --accent:#c2562d; --accent2:#2f6f8f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color:var(--ink); background:var(--paper); line-height:1.6; }
+  header { padding:18px 24px 12px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:22px; }
+  header .sub { color:var(--muted); font-size:14px; margin-top:2px; }
+  nav { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  nav button { border:1px solid var(--line); background:#fff; border-radius:18px; padding:2px 12px 2px 4px; cursor:pointer; font-size:13px; display:flex; align-items:center; gap:4px; }
+  nav button svg { width:34px; height:30px; }
+  .note { font-size:12.5px; color:var(--muted); margin:10px 0 0; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:6px; }
+  .legend i { display:inline-block; width:22px; height:0; border-top:2px solid #8a8f94; vertical-align:middle; margin-right:5px; }
+  main { display:grid; grid-template-columns:minmax(380px, 560px) 1fr; }
+  #list { padding:8px 22px 60vh; border-right:1px solid var(--line); }
+  #mapwrap { position:sticky; top:0; height:100vh; }
+  #map { height:100%; background:#d9e6ec; }
+  .lbl { background:none; border:0; box-shadow:none; padding:0; font-size:11px; color:#4b5560; text-shadow:0 0 3px #fff, 0 0 3px #fff; white-space:nowrap; }
+  .lbl.cty { font-size:13px; letter-spacing:.2em; color:#9a9284; font-weight:600; }
+  .lbl::before { display:none; }
+  .zlo .lbl:not(.cty), .zlo .cdot { display:none; }
+  .sec { margin:34px 0 8px; padding:12px 16px; border-radius:10px; color:#fff; display:flex; align-items:center; gap:12px; }
+  .sec svg { width:58px; height:50px; flex:none; background:rgba(255,255,255,.92); border-radius:10px; padding:3px; }
+  .sec h2 { margin:0; font-size:19px; } .sec .s { font-size:13px; opacity:.92; }
+  .day { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:14px 0; transition:box-shadow .2s, border-color .2s; }
+  .day.on { border-color:var(--c, var(--accent)); box-shadow:0 4px 18px rgba(0,0,0,.10); }
+  .day .date { font-size:13px; color:var(--muted); display:flex; justify-content:space-between; gap:8px; }
+  .day h3 { margin:2px 0 2px; font-size:17px; }
+  .day .place { font-size:13px; color:var(--accent2); }
+  .day .dist { font-size:12.5px; color:var(--muted); margin:2px 0 8px; }
+  .day .dist b { color:var(--ink); font-weight:600; }
+  .ph { display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:4px; margin:6px 0 10px; }
+  .ph img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:5px; cursor:zoom-in; background:#eee; }
+  .day ul { margin:0; padding-left:18px; } .day li { margin:2px 0; font-size:14.5px; }
+  .row { font-size:13px; margin-top:6px; } .row b { color:var(--muted); font-weight:600; margin-right:6px; }
+  .quote { margin-top:8px; padding:6px 10px; border-left:3px solid var(--c, var(--accent)); background:var(--paper); font-size:14px; }
+  .quote span { color:var(--muted); font-size:12px; margin-left:6px; }
+  #lb { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:2000; cursor:zoom-out; }
+  #lb img { max-width:92vw; max-height:88vh; } #lb div { position:absolute; bottom:16px; color:#ddd; font-size:13px; }
+  /* 캐릭터 */
+  .char { pointer-events:none; }
+  .char .flip { width:64px; height:56px; transition:transform .25s; filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+  .char .flip.w { transform:scaleX(-1); }
+  svg .wheel, svg .crank { transform-box:fill-box; transform-origin:center; }
+  svg .legB { opacity:0; }
+  .moving .wheel { animation:spin .45s linear infinite; }
+  .moving .crank { animation:spin .6s linear infinite; }
+  .moving .legA { animation:fa .5s steps(1) infinite; }
+  .moving .legB { animation:fb .5s steps(1) infinite; }
+  .moving .rider { animation:bob .25s ease-in-out infinite alternate; }
+  .moving .flag { animation:wave .4s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:left center; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes fa { 0% { opacity:1; } 50% { opacity:0; } }
+  @keyframes fb { 0% { opacity:0; } 50% { opacity:1; } }
+  @keyframes bob { to { transform:translateY(-1.2px); } }
+  @keyframes wave { to { transform:skewY(8deg) scaleX(.85); } }
+  @media (max-width:860px) { main { grid-template-columns:1fr; } #mapwrap { position:sticky; top:0; height:38vh; z-index:500; order:-1; } #list { padding:8px 14px 40vh; } }
+  @media print { #mapwrap, nav { display:none; } main { display:block; } .day { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>2016 자전거 여행 — 하루 메모 지도</h1>
+  <div class="sub" id="sub"></div>
+  <nav id="nav"></nav>
+  <p class="note">여행하며 쓴 일지를 바탕으로 하루씩 메모 형태로 정리했습니다(AI 정리, 개조식). 만난 사람들은 이름 없이 역할로만 적었고, 사진 속 개인정보 글씨는 흐리게 처리했습니다.
+    아래로 내리면 그날의 위치로 지도와 캐릭터가 따라 움직입니다.</p>
+  <div class="legend"><span><i style="border-top:6px solid #8a8f94"></i>그날 이동</span><span><i style="border-top:3px solid #8a8f94"></i>지나온 길</span><span><i style="border-top:2px solid #c9c5bc"></i>전체 동선</span><span><i style="border-top:2px dashed #8a8f94"></i>차·기차·비행기로 건너뛴 구간(추정)</span><span>○ 사진이 없어 앞뒤 날로 짐작한 위치</span></div>
+</header>
+<main>
+  <div id="list"></div>
+  <div id="mapwrap"><div id="map"></div></div>
+</main>
+<div id="lb" onclick="this.style.display='none'"><img id="lbImg" alt=""><div id="lbCap"></div></div>
+<script>
+const T = window.TRIP, DAYS = T.days, R = T.route;
+const SEGS = [
+  { name:'1부 · 북한 접경', short:'북한 접경', sub:'단둥 → 압록강 → 두만강 → 연길 · 자전거', color:'#c2562d' },
+  { name:'2부 · 티베트 고원', short:'티베트 고원', sub:'란저우 → 간쑤·칭하이·쓰촨 → 티베트 · 자전거', color:'#2f6f8f' },
+  { name:'3부 · 인도·네팔', short:'인도·네팔', sub:'인도 → 네팔 → 귀국 · 배낭', color:'#6a8f3a' },
+];
+
+// ── 캐릭터 그림(직접 그린 선화 SVG) ──
+const INK = '#24303a';
+function wheel(cx) {
+  return `<g class="wheel"><circle cx="${cx}" cy="42" r="9.5" fill="none" stroke="${INK}" stroke-width="2"/>
+    <path d="M${cx} 33.5V50.5M${cx-8.5} 42H${cx+8.5}M${cx-6} 36L${cx+6} 48M${cx-6} 48L${cx+6} 36" stroke="${INK}" stroke-width=".8"/>
+    <circle cx="${cx}" cy="42" r="1.4" fill="${INK}"/></g>`;
+}
+function cyclist(c, tibet) {
+  const bags = tibet
+    ? `<rect x="7" y="31" width="11" height="12" rx="2.5" fill="${c}" stroke="${INK}" stroke-width="1.4"/>
+       <rect x="8" y="22" width="15" height="7" rx="2.5" fill="#e9dcc3" stroke="${INK}" stroke-width="1.4"/>
+       <rect x="45" y="32" width="8" height="9" rx="2" fill="${c}" stroke="${INK}" stroke-width="1.4"/>
+       <path d="M12 22L10 4" stroke="${INK}" stroke-width="1.2"/>
+       <g class="flag"><path d="M10 5l7 1.5-7 1.5z" fill="#3a6fc4"/><path d="M10.4 9l6.6 1.4-6.6 1.4z" fill="#f2f2f2" stroke="#bbb" stroke-width=".3"/><path d="M10.7 13l6.3 1.3-6.3 1.3z" fill="#d23b2e"/><path d="M11 17l6 1.3-6 1.3z" fill="#3a9a4d"/></g>`
+    : `<rect x="8" y="23" width="13" height="7" rx="2.5" fill="${c}" stroke="${INK}" stroke-width="1.4"/>`;
+  const head = tibet
+    ? `<circle cx="40" cy="9" r="4.6" fill="#f4dcc4" stroke="${INK}" stroke-width="1.5"/>
+       <path d="M35.2 8.6a4.8 4.8 0 0 1 9.6 0z" fill="#3b4a55" stroke="${INK}" stroke-width="1.2"/><circle cx="40" cy="3.6" r="1.4" fill="#3b4a55"/>
+       <path d="M36 13.5h7" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>`
+    : `<circle cx="40" cy="9" r="4.6" fill="#f4dcc4" stroke="${INK}" stroke-width="1.5"/>
+       <path d="M35.4 8a4.6 4.6 0 0 1 9.2 0z" fill="${c}" stroke="${INK}" stroke-width="1.2"/><path d="M44 7.6l4.2 .9" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 64 56" xmlns="http://www.w3.org/2000/svg">
+    <path d="M6 53H58" stroke="${INK}" stroke-width=".8" opacity=".35"/>
+    ${wheel(16)}${wheel(48)}
+    <path d="M16 42L28 42L44 27L25 27ZM28 42L23.5 24M44 27L48 42M43 27l1.5-5h4" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M20 24h7" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
+    ${bags}
+    <g class="crank"><path d="M28 37.5V46.5" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/><circle cx="28" cy="42" r="2" fill="none" stroke="${INK}" stroke-width="1"/></g>
+    <g class="rider">
+      <g class="legA"><path d="M25 23L34 30L31 46" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 23L29.5 32L25.5 38" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/></g>
+      <g class="legB"><path d="M25 23L31 33L26 39" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 23L33 29.5L30.5 45.5" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/></g>
+      <path d="M24.5 23.5L36.5 14" stroke="${c}" stroke-width="5" stroke-linecap="round"/>
+      <path d="M36 15L45.5 21.5" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
+      ${tibet ? `<rect x="25" y="12.5" width="8" height="9" rx="2.5" transform="rotate(-38 29 17)" fill="#e9dcc3" stroke="${INK}" stroke-width="1.2"/>` : ''}
+      ${head}
+    </g></svg>`;
+}
+function walker(c) {
+  return `<svg viewBox="0 0 64 56" xmlns="http://www.w3.org/2000/svg">
+    <path d="M6 53H58" stroke="${INK}" stroke-width=".8" opacity=".35"/>
+    <g class="legA"><path d="M33 31L27 42L24 52M33 31L38 42L41 52" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g class="legB"><path d="M33 31L31 42L29 52M33 31L35 42L36.5 52" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g class="rider">
+      <rect x="18" y="11" width="13" height="21" rx="4" fill="${c}" stroke="${INK}" stroke-width="1.5"/>
+      <path d="M20 17h9M20 25h9" stroke="${INK}" stroke-width=".9" opacity=".6"/>
+      <rect x="19" y="6.5" width="11" height="5" rx="2.5" fill="#e9dcc3" stroke="${INK}" stroke-width="1.2"/>
+      <path d="M34 14L33 31" stroke="#d9cdb5" stroke-width="6" stroke-linecap="round"/>
+      <path d="M31 15.5L34 15" stroke="${INK}" stroke-width="1.6"/>
+      <path d="M35 16L40 24L44 22" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M45 13L42 53" stroke="#8a6a3c" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="36" cy="8.5" r="4.4" fill="#f4dcc4" stroke="${INK}" stroke-width="1.5"/>
+      <path d="M29.5 6.5h13" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/><path d="M32.5 6.5a3.6 3.6 0 0 1 7.2 0z" fill="#e3c98f" stroke="${INK}" stroke-width="1.2"/>
+    </g></svg>`;
+}
+const CHAR = [cyclist(SEGS[0].color, false), cyclist(SEGS[1].color, true), walker(SEGS[2].color)];
+
+// ── 도우미 ──
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const wd = d => '일월화수목금토'[new Date(d + 'T12:00').getDay()];
+const dayNo = d => Math.round((new Date(d) - new Date(T.start)) / 864e5) + 1;
+const hav = (a, b) => { const r = x => x * Math.PI / 180, dl = r(b[0]-a[0]), dn = r(b[1]-a[1]);
+  const h = Math.sin(dl/2)**2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dn/2)**2; return 12742 * Math.asin(Math.sqrt(h)); };
+
+// 경로 점마다 구간 색, 큰 점프는 점선
+const ptSeg = []; DAYS.forEach(x => { if (x.r) for (let i = x.r[0]; i <= x.r[1]; i++) ptSeg[i] = x.seg; });
+const JUMP = 250;
+function lines(from, to, style) {   // 점 from..to 를 (구간, 점선) 같은 것끼리 묶은 선들
+  const out = []; let cur = null;
+  for (let i = Math.max(from, 0); i < to; i++) {
+    const s = ptSeg[i+1], dash = hav(R[i], R[i+1]) > JUMP, key = s + '|' + dash;
+    if (!cur || cur.key !== key) { cur = { key, s, dash, pts:[R[i]] }; out.push(cur); }
+    cur.pts.push(R[i+1]);
+  }
+  return out.map(l => L.polyline(l.pts, { ...style(l.s), dashArray: l.dash ? '6 7' : null, lineCap:'round' }));
+}
+
+// ── 지도 ──
+const map = L.map('map', { zoomControl:true, maxZoom:12, minZoom:3 });
+map.fitBounds(L.latLngBounds(R).pad(0.05));
+// 바탕 지도: 오픈스트리트맵 길 지도. 그림을 못 불러오는 곳(예: 클로드 링크)에서는 나라 경계 지도로 바꾼다.
+let simple = false;
+const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+let tileOk = false;
+osm.on('tileload', () => { tileOk = true; });
+osm.on('tileerror', () => { if (!tileOk && !simple) toSimple(); });
+function toSimple() {
+  simple = true; map.removeLayer(osm); map.setMaxZoom(7);
+  map.attributionControl.addAttribution('경계: Natural Earth · Datamaps');
+  try {
+    const topo = Datamap.prototype.worldTopo;
+    L.geoJSON(topojson.feature(topo, topo.objects.world), { interactive:false,
+      style: f => ({ color:'#b3ab9b', weight:.8, fillColor: ['CHN','PRK','IND','NPL','KOR'].includes(f.id) ? '#f6f1e4' : '#ece7da', fillOpacity:1 }) }).addTo(map);
+  } catch (e) { console.warn('경계 지도 없음', e); }
+  const tip = (ll, t, cls) => L.tooltip({ permanent:true, direction:'right', className:'lbl ' + cls, offset:[4,0] }).setLatLng(ll).setContent(t).addTo(map);
+  [['중국',[35.5,105.5]],['북한',[40.2,127]],['한국',[36.4,127.9]],['인도',[23.5,78.5]],['네팔',[28.3,83.2]],['몽골',[46.5,103]],['러시아',[50.5,118]],['파키스탄',[29.5,69]],['방글라데시',[23.6,89.8]],['미얀마',[21,95.8]],['일본',[36.5,138.5]]]
+    .forEach(([t, ll]) => tip(ll, t, 'cty'));
+  // 지나간 도시만 이름 표시(경로 40km 안)
+  [['인천',37.46,126.44],['단둥',40.12,124.38],['지안',41.12,126.19],['린장',41.81,126.92],['창바이',41.42,128.2],['투먼',42.97,129.84],['연길',42.9,129.51],['훈춘',42.87,130.36],['베이징',39.9,116.4],['란저우',36.06,103.83],['샤허',35.2,102.52],['랑무스',34.09,102.63],['시닝',36.62,101.78],['마둬',34.92,98.21],['위수',33,97],['청두',30.66,104.07],['라싸',29.65,91.12],['카트만두',27.71,85.32],['포카라',28.21,83.99],['룸비니',27.47,83.28],['바라나시',25.32,82.97],['보드가야',24.7,84.99],['콜카타',22.57,88.36],['다르질링',27.04,88.26],['델리',28.61,77.21],['아그라',27.18,78.01],['리시케시',30.09,78.27],['다람살라',32.22,76.32],['마날리',32.24,77.19],['레',34.16,77.58],['암리차르',31.63,74.87],['뭄바이',19.08,72.88]]
+    .forEach(([t, a, b]) => { if (R.some(p => hav(p, [a, b]) < 40)) { L.circleMarker([a, b], { radius:2.5, color:'#4b5560', weight:1, fillColor:'#fff', fillOpacity:1, interactive:false, className:'cdot' }).addTo(map); tip([a, b], t, ''); } });
+  const zl = () => map.getContainer().classList.toggle('zlo', map.getZoom() < 5); map.on('zoomend', zl); zl();
+  [...overlay, ...past.getLayers(), ...today.getLayers()].forEach(l => l.bringToFront && l.bringToFront());
+}
+const overlay = lines(0, R.length - 1, s => ({ color:SEGS[s].color, weight:2, opacity:.35 })); overlay.forEach(l => l.addTo(map));
+const past = L.layerGroup().addTo(map), today = L.layerGroup().addTo(map);
+
+// 캐릭터
+const charEl = L.divIcon({ className:'char', html:'<div class="flip"></div>', iconSize:[64,56], iconAnchor:[32,51] });
+const hero = L.marker(R[0], { icon:charEl, interactive:false, zIndexOffset:1000 }).addTo(map);
+let heroIdx = 0, heroSeg = -1, anim = null;
+function setLook(seg) {
+  const f = hero.getElement()?.querySelector('.flip'); if (!f) return;
+  if (seg !== heroSeg) { f.innerHTML = CHAR[seg]; heroSeg = seg; }
+}
+function moveHero(toIdx, seg) {
+  cancelAnimationFrame(anim); setLook(seg);
+  const f = hero.getElement().querySelector('.flip');
+  const step = toIdx >= heroIdx ? 1 : -1, path = [];
+  for (let i = heroIdx; i !== toIdx + step; i += step) path.push(R[i]);
+  const cur = hero.getLatLng(); path[0] = [cur.lat, cur.lng];
+  if (path.length < 2) { hero.setLatLng(R[toIdx]); heroIdx = toIdx; return; }
+  const seglen = path.slice(1).map((p, i) => Math.hypot(p[0]-path[i][0], (p[1]-path[i][1]) * Math.cos(p[0]*Math.PI/180)));
+  const total = seglen.reduce((a, b) => a + b, 0) || 1, dur = Math.min(2600, Math.max(700, 280 * Math.sqrt(path.length) + 300));
+  const t0 = performance.now(); f.classList.add('moving');
+  const tick = now => {
+    const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2*k*k : 1 - (-2*k+2)**2/2;
+    let d = e * total, i = 0; while (i < seglen.length - 1 && d > seglen[i]) { d -= seglen[i]; i++; }
+    const a = path[i], b = path[i+1], u = seglen[i] ? Math.min(1, d / seglen[i]) : 1;
+    hero.setLatLng([a[0] + (b[0]-a[0])*u, a[1] + (b[1]-a[1])*u]);
+    if (Math.abs(b[1]-a[1]) > 1e-4) f.classList.toggle('w', b[1] < a[1]);
+    if (k < 1) anim = requestAnimationFrame(tick); else { f.classList.remove('moving'); heroIdx = toIdx; }
+  };
+  anim = requestAnimationFrame(tick);
+}
+
+function showDay(x) {
+  past.clearLayers(); today.clearLayers();
+  if (!x.r) return;
+  const c = SEGS[x.seg].color, end = x.r[1];
+  const prevEnd = DAYS.slice(0, DAYS.indexOf(x)).reverse().find(y => y.r)?.r[1] ?? x.r[0];
+  lines(0, prevEnd, s => ({ color:SEGS[s].color, weight:3, opacity:.75 })).forEach(l => l.addTo(past));
+  lines(prevEnd, end, () => ({ color:c, weight:6, opacity:.95 })).forEach(l => l.addTo(today));
+  for (let i = x.r[0]; i <= end; i++)
+    L.circleMarker(R[i], { radius:x.est ? 7 : 4, color:c, weight:2, fillColor:x.est ? '#fff' : c, fillOpacity:x.est ? .7 : 1 }).addTo(today);
+  const pts = R.slice(Math.min(prevEnd, x.r[0]), end + 1);
+  const far = pts.length > 1 && hav(pts[0], pts.at(-1)) > 600;
+  map.flyToBounds(L.latLngBounds(pts).pad(far ? .25 : .8), { maxZoom: simple ? (x.est ? 5 : 6) : (x.est ? (x.far ? 6 : 8) : 9), duration:.9 });
+  moveHero(end, x.seg);
+}
+
+// ── 목록 ──
+const list = document.getElementById('list');
+let curSeg = -1, nPh = 0;
+DAYS.forEach((x, i) => {
+  const s = SEGS[x.seg];
+  if (x.seg !== curSeg) { curSeg = x.seg;
+    const n = DAYS.filter(y => y.seg === x.seg);
+    list.insertAdjacentHTML('beforeend', `<div class="sec" id="sec-${x.seg}" style="background:${s.color}">${CHAR[x.seg]}
+      <div><h2>${s.name}</h2><div class="s">${s.sub}<br>${n[0].d.slice(5).replace('-','/')} ~ ${n.at(-1).d.slice(5).replace('-','/')} · ${n.length}일</div></div></div>`); }
+  nPh += x.img.length;
+  const mode = x.mode && x.mode !== '모름' ? x.mode : '';
+  const dist = x.km ? `이동 <b>${x.kmSrc === 'GPS' ? '약 ' : ''}${x.km.toLocaleString()} km</b> <span>· ${x.kmSrc === '일지' ? '일지 기록' : '사진 위치로 잰 직선거리'}</span>${mode ? ' · ' + esc(mode) : ''}`
+    : (mode ? esc(mode) : '');
+  list.insertAdjacentHTML('beforeend', `<article class="day" data-i="${i}" style="--c:${s.color}">
+    <div class="date"><span>${+x.d.slice(5,7)}월 ${+x.d.slice(8)}일 (${wd(x.d)}) · ${dayNo(x.d)}일째</span><span style="color:${s.color}">${s.short}</span></div>
+    <h3>${esc(x.title || x.place || '기록')}</h3>
+    <div class="place">${esc(x.place)}</div>
+    ${dist ? `<div class="dist">${dist}</div>` : '<div style="height:6px"></div>'}
+    ${x.img.length ? `<div class="ph">${x.img.map(p => `<img loading="lazy" src="${p.src}" data-cap="${x.d.replace(/-/g,'.')} ${p.t}" alt="">`).join('')}</div>` : ''}
+    ${x.memo.length ? `<ul>${x.memo.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
+    ${x.food ? `<div class="row"><b>돈·밥</b>${esc(x.food)}</div>` : ''}
+    ${x.body ? `<div class="row"><b>몸·날씨</b>${esc(x.body)}</div>` : ''}
+    ${x.quote ? `<div class="quote">${esc(x.quote)}<span>— 일지</span></div>` : ''}
+  </article>`);
+});
+document.getElementById('sub').textContent = `${DAYS[0].d.replace(/-/g,'.')} ~ ${DAYS.at(-1).d.replace(/-/g,'.')} · 기록이 있는 날 ${DAYS.length}일 · 사진 ${nPh}장`;
+const nav = document.getElementById('nav');
+SEGS.forEach((s, k) => { const b = document.createElement('button'); b.innerHTML = `${CHAR[k]}${s.name}`;
+  b.onclick = () => document.getElementById('sec-' + k)?.scrollIntoView({ behavior:'smooth' }); nav.appendChild(b); });
+
+// 스크롤 → 그날로
+let active = -1;
+const io = new IntersectionObserver(es => {
+  const v = es.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+  if (!v) return; const i = +v.target.dataset.i; if (i === active) return;
+  document.querySelector('.day.on')?.classList.remove('on'); v.target.classList.add('on'); active = i; showDay(DAYS[i]);
+}, { rootMargin:'-35% 0px -55% 0px' });
+document.querySelectorAll('.day').forEach(el => io.observe(el));
+setLook(DAYS.find(x => x.r)?.seg ?? 0);
+
+// 사진 크게
+list.addEventListener('click', e => { if (e.target.tagName !== 'IMG') return;
+  document.getElementById('lbImg').src = e.target.src; document.getElementById('lbCap').textContent = e.target.dataset.cap;
+  document.getElementById('lb').style.display = 'flex'; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('lb').style.display = 'none'; });
+</script>
+</body>
+</html>
