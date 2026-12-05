@@ -115,6 +115,23 @@
   .note .by { font-size:12px; color:var(--muted); margin-top:8px; white-space:normal; }
   .wall .empty { color:var(--muted); font-size:13.5px; }
 
+  /* 초안 1교 · 부 정리 · 피드백 */
+  .badge { display:inline-block; margin-left:8px; padding:1px 9px; border-radius:10px; background:var(--accent); color:#fff; font-size:11.5px; letter-spacing:0; vertical-align:1px; }
+  .beta { margin:18px 0 6px; padding:12px 14px; background:#fff; border:1px dashed var(--accent); border-radius:12px; font-size:14px; line-height:1.7; color:#4a5560; }
+  .beta b { color:var(--accent); }
+  .h1s { font-weight:500; font-size:.55em; color:var(--muted); }
+  .course { font-size:15px; color:var(--accent2); margin:-10px 0 4px; }
+  .pics { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; margin:4px 0 8px; }
+  .pics img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:6px; cursor:zoom-in; display:block; background:#eee; }
+  .dl { color:inherit; text-decoration:underline dotted; text-underline-offset:3px; }
+  .kinds { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+  .kind { border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:16px; padding:5px 13px; font-size:13.5px; cursor:pointer; }
+  .kind.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .note .tag { display:block; width:fit-content; font-size:11px; color:#5d6670; background:rgba(255,255,255,.65); border-radius:8px; padding:0 7px; margin-bottom:5px; }
+  .choose { margin:30px 0 10px; padding:18px 20px; background:#fff; border:1px solid var(--line); border-radius:14px; }
+  .choose .ask { margin:0 0 12px; }
+  .choose .go { margin:4px 6px 4px 0; }
+  .lead { font-size:16px; line-height:1.85; color:#36424c; }
   /* 사진 크게 */
   #lb { position:fixed; inset:0; background:rgba(0,0,0,.9); display:none; align-items:center; justify-content:center; z-index:2000; cursor:zoom-out; }
   #lb img { max-width:96vw; max-height:88vh; cursor:default; } #lb .cap { position:absolute; bottom:14px; left:0; right:0; text-align:center; color:#ddd; font-size:13.5px; }
@@ -164,6 +181,7 @@
     #pager .t { display:none; }
     .tiles { grid-template-columns:repeat(2, 1fr); } .facts li { grid-template-columns:96px 1fr; }
     .partSum { grid-template-columns:1fr; }
+    .pics { grid-template-columns:repeat(3, 1fr); } .choose { padding:14px; }
     #noteForm { grid-template-columns:1fr; } #noteForm button { padding:9px; }
     .leaflet-control-attribution { font-size:8.5px; line-height:1.25; }
   }
@@ -436,18 +454,19 @@ const goFull = () => { try { if (!document.fullscreenElement) document.documentE
 // 처음 화면(프롤로그)
 const nPh = DAYS.reduce((a, x) => a + x.img.length, 0);
 $('introIn').innerHTML = `
-  <div class="kicker">${DAYS[0].d.replace(/-/g,'.')} – ${DAYS.at(-1).d.slice(5).replace('-','.')} · ${DAYS.length}일의 기록</div>
+  <div class="kicker">${DAYS[0].d.replace(/-/g,'.')} – ${DAYS.at(-1).d.slice(5).replace('-','.')} · ${DAYS.length}일의 기록<span class="badge">초안 1교 · 베타</span></div>
   <h1>여행 기억 지도<br><span style="font-weight:500;font-size:.62em;color:var(--muted)">2016년, 자전거와 배낭으로 지나간 길</span></h1>
   <div class="prologue">
     <p>안녕하세요, 이 지도에 와 주셔서 고맙습니다.</p>
     <p>2016년 봄, 자전거 한 대를 상자에 넣어 비행기에 싣고 중국 다롄을 거쳐 단둥으로 갔습니다. 북한과 맞닿은 압록강과 두만강을 따라 달렸고, 티베트 고원을 넘었고, 마지막에는 자전거 대신 배낭을 메고 인도와 네팔을 다녔습니다. 4월부터 10월까지, 여섯 달 가까운 길이었습니다.</p>
     <p>이 지도는 그때 쓴 일지와 찍어 둔 사진을 하루 한 장씩 다시 펼친 것입니다. 그날 어디서 어디까지 갔는지, 무엇을 먹고 어디서 잤는지, 날씨는 어땠고 누구를 만났는지 적혀 있습니다.</p>
-    <p>천천히 한 장씩 넘기며 그 길을 함께 따라와 주세요. 끝까지 보신 뒤 짧은 감상을 남겨 주시면 반갑게 읽겠습니다.</p>
+    <p>천천히 한 장씩 넘기며 그 길을 함께 따라와 주세요. 1부, 2부, 3부가 끝날 때마다 잠깐 쉬어 가는 정리 화면이 나옵니다. 거기서 오늘은 여기까지 볼지, 다음 길로 이어 갈지 고르실 수 있어요.</p>
   </div>
+  <div class="beta">이 페이지는 아직 <b>초안(1교)</b>입니다. 한 부를 마칠 때마다 <b>격려·의견·아이디어</b>를 남겨 주세요. 모아서 고친 뒤 완성본으로 다시 열겠습니다.</div>
   <div class="parts">${SEGS.map((s, k) => { const r = range(k);
     return `<button class="part" data-k="${k}" style="--c:${s.color}">${CHAR[k]}<div><b>${s.name}</b><span>${s.sub} · ${md(r.a)} ~ ${md(r.b)} · ${r.n.length}일</span></div></button>`; }).join('')}</div>
   <p class="ask">그럼, 여행을 시작해 볼까요?</p>
-  <button class="go" id="start">첫날로 가기 →</button>`;
+  <button class="go" id="start">첫날로 가기 →</button> <button class="go sub" id="resume" style="display:none"></button>`;
 $('start').onclick = () => { goFull(); go(0); };
 document.querySelectorAll('.part').forEach(b => b.onclick = () => { goFull(); go(firstOf(+b.dataset.k)); });
 function toIntro() {
@@ -455,15 +474,19 @@ function toIntro() {
   lines(0, R.length - 1, s => ({ color:SEGS[s].color, weight:3, opacity:.8 })).forEach(l => l.addTo(past));   // 전체 길 미리 보기
   map.flyToBounds(L.latLngBounds(R).pad(.06), { duration:.8 });
   $('intro').scrollTop = 0;
+  const p = loadProg(), rb = $('resume');   // 같은 기기에서 다시 오면 이어 보기
+  if (p > 0 && p < DAYS.length) {
+    rb.textContent = firstOf(DAYS[p].seg) === p ? `${DAYS[p].seg + 1}부부터 이어 보기 →` : `지난번 보던 ${md(DAYS[p].d)}부터 이어 보기 →`;
+    rb.style.display = ''; rb.onclick = () => { goFull(); go(p); };
+  } else rb.style.display = 'none';
 }
 
 // 여행 화면: 하루 한 장
-let active = -1, ph = 0;
+let active = -1;
 function go(i) {
-  if (i >= DAYS.length) return toSum();
-  i = Math.max(0, i);
+  i = Math.max(0, Math.min(DAYS.length - 1, i));
   const x = DAYS[i], s = SEGS[x.seg], dx = i >= active ? '26px' : '-26px';
-  active = i;
+  active = i; saveProg(i);
   setMode('trip');
   const first = i === 0 || DAYS[i - 1].seg !== x.seg, r = range(x.seg);
   const mode = x.mode && x.mode !== '모름' ? x.mode : '';
@@ -487,31 +510,34 @@ function go(i) {
   $('pos').innerHTML = `<b>${md(x.d)} · ${dayNo(x.d)}일째</b> <span>${i + 1} / ${DAYS.length}</span>`;
   $('posBar').style.width = ((i + 1) / DAYS.length * 100) + '%'; $('pager').style.setProperty('--c', s.color);
   $('bPrev').disabled = i === 0;
-  $('bNext').textContent = i === DAYS.length - 1 ? '여행 정리 ▶' : '다음 날 ▶';
+  $('bNext').textContent = !DAYS[i + 1] || DAYS[i + 1].seg !== x.seg ? `${x.seg + 1}부 정리 ▶` : '다음 날 ▶';
   DAYS[i + 1]?.img.forEach(p => { new Image().src = p.src; });   // 다음 날 사진 미리 받기
 }
 const lbOpen = () => $('lb').style.display === 'flex';
-function openLb(k) { ph = k; $('lb').style.display = 'flex'; showLb(); }
+let lbList = [], lbK = 0;
+function openList(list, k) { lbList = list; lbK = k; $('lb').style.display = 'flex'; showLb(); }
+function openLb(k) {   // 그날 사진들
+  const x = DAYS[active], n = x.img.length;
+  openList(x.img.map((p, j) => ({ src:p.src, cap:`${md(x.d)} · ${x.place || x.title || ''}${n > 1 ? ` · ${j + 1} / ${n}` : ''}${p.t && p.t !== '00:00' ? ' · ' + p.t : ''}` })), k);
+}
 function showLb() {
-  const x = DAYS[active], n = x.img.length; if (!n) return;
-  ph = (ph + n) % n; const p = x.img[ph], tm = p.t && p.t !== '00:00' ? ' · ' + p.t : '';
-  $('lbImg').src = p.src;
-  $('lbCap').textContent = `${md(x.d)} · ${x.place || x.title || ''}${n > 1 ? ` · ${ph + 1} / ${n}` : ''}${tm}`;
+  const n = lbList.length; if (!n) return;
+  lbK = (lbK + n) % n; $('lbImg').src = lbList[lbK].src; $('lbCap').textContent = lbList[lbK].cap;
   $('lbPrev').style.display = $('lbNext').style.display = n > 1 ? '' : 'none';
 }
 $('lb').onclick = e => { if (e.target === $('lb') || e.target.classList.contains('x')) $('lb').style.display = 'none'; };
-$('lbPrev').onclick = () => { ph--; showLb(); };
-$('lbNext').onclick = () => { ph++; showLb(); };
+$('lbPrev').onclick = () => { lbK--; showLb(); };
+$('lbNext').onclick = () => { lbK++; showLb(); };
 $('bPrev').onclick = () => go(active - 1);
-$('bNext').onclick = () => go(active + 1);
+$('bNext').onclick = next;
 $('bHome').onclick = toIntro;
 $('bFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else goFull(); };
 if (!document.documentElement.requestFullscreen) $('bFull').style.display = 'none';
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { $('lb').style.display = 'none'; return; }
-  if (lbOpen()) { if (e.key === 'ArrowRight') { ph++; showLb(); } else if (e.key === 'ArrowLeft') { ph--; showLb(); } return; }
+  if (lbOpen()) { if (e.key === 'ArrowRight') { lbK++; showLb(); } else if (e.key === 'ArrowLeft') { lbK--; showLb(); } return; }
   if (!document.body.classList.contains('m-trip') || e.target.closest('input, textarea')) return;
-  if (e.key === 'ArrowRight') { e.preventDefault(); go(active + 1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); go(active - 1); }
 });
 // 휴대폰: 일지는 옆으로 밀면 하루, 크게 본 사진은 옆으로 밀면 한 장
@@ -522,85 +548,147 @@ function swipe(el, fn) {
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) fn(dx < 0 ? 1 : -1); }, { passive:true });
 }
-swipe($('jour'), d => go(active + d));
-swipe($('lb'), d => { ph += d; showLb(); });
+swipe($('jour'), d => d > 0 ? next() : go(active - 1));
+swipe($('lb'), d => { lbK += d; showLb(); });
 
-// ── 정리 화면 ──
-function toSum() {
-  active = DAYS.length; setMode('sum'); $('sum').scrollTop = 0; showAll();
+// ── 부 정리 화면: 1·2·3부가 끝날 때마다 코스 정리 + 피드백, 이어 볼지 오늘은 여기까지 볼지 고르기 ──
+const PROG_KEY = 'trip-memo-progress-v1';
+const saveProg = i => { try { localStorage.setItem(PROG_KEY, String(i)); } catch (e) {} };
+const loadProg = () => { try { const v = localStorage.getItem(PROG_KEY); return v == null ? -1 : +v; } catch (e) { return -1; } };
+const lastOf = k => DAYS.map(x => x.seg).lastIndexOf(k);
+const segPts = k => R.filter((p, i) => ptSeg[i] === k);
+const pathKm = pts => pts.slice(1).reduce((a, p, i) => a + hav(pts[i], p), 0);
+const NEXT_TO = ['', '티베트 고원으로', '인도·네팔로'];
+let curPart = 0;
+function next() {
+  const x = DAYS[active], y = DAYS[active + 1];
+  if (!y || y.seg !== x.seg) toPart(x.seg); else go(active + 1);
 }
-(function buildSum() {
-  const bike = DAYS.filter(x => /자전거/.test(x.mode)), pureBike = DAYS.filter(x => x.mode === '자전거' && x.km);
-  const routeKm = R.slice(1).reduce((a, p, i) => a + hav(R[i], p), 0);
-  const ws = DAYS.filter(x => x.w);
-  const cold = ws.reduce((a, x) => x.w.lo < a.w.lo ? x : a), hot = ws.reduce((a, x) => x.w.hi > a.w.hi ? x : a);
-  const longest = pureBike.reduce((a, x) => (x.km > (a?.km ?? 0) ? x : a), null);   // 차를 함께 탄 날은 빼고
-  const day = x => `${md(x.d)} · ${esc(x.title || x.place)}`;
+function showPart(k) {   // 그 부의 길만 진하게, 나머지는 흐리게
+  past.clearLayers(); today.clearLayers(); photos.clearLayers(); phMk = [];
+  lines(0, R.length - 1, s => ({ color:SEGS[s].color, weight:s === k ? 4 : 2.5, opacity:s === k ? .95 : .22 })).forEach(l => l.addTo(past));
+  const pts = segPts(k);
+  map.flyToBounds(L.latLngBounds(pts.length ? pts : R).pad(.08), { duration:.9 });
+  const e = DAYS.slice(0, lastOf(k) + 1).reverse().find(y => y.r);
+  if (e) moveHero(e.r[1], k);
+}
+const dayLink = x => `<a href="#" class="dl" data-i="${DAYS.indexOf(x)}">${md(x.d)} · ${esc(x.title || x.place)}</a>`;
+function factsHTML(ds) {
+  const ws = ds.filter(x => x.w);
+  const longest = ds.filter(x => x.mode === '자전거' && x.km).reduce((a, x) => (x.km > (a?.km ?? 0) ? x : a), null);   // 차를 함께 탄 날은 빼고
+  const cold = ws.length && ws.reduce((a, x) => x.w.lo < a.w.lo ? x : a), hot = ws.length && ws.reduce((a, x) => x.w.hi > a.w.hi ? x : a);
+  return `<ul class="facts">
+    ${longest ? `<li><b>가장 멀리 달린 날</b><span>${longest.kmSrc === 'GPS' ? '약 ' : ''}${longest.km} km — ${dayLink(longest)}</span></li>` : ''}
+    ${cold ? `<li><b>가장 추웠던 날</b><span>${cold.w.lo}°C — ${dayLink(cold)}</span></li>` : ''}
+    ${hot ? `<li><b>가장 더웠던 날</b><span>${hot.w.hi}°C — ${dayLink(hot)}</span></li>` : ''}
+    ${ws.length ? `<li><b>눈·비</b><span>눈 온 날 ${ws.filter(x => x.w.sn >= .5).length}일 · 비 온 날 ${ws.filter(x => x.w.pr >= 1).length}일</span></li>` : ''}
+  </ul>`;
+}
+function tilesHTML(ds, km) {
+  const bike = ds.filter(x => /자전거/.test(x.mode)).length, n = ds.reduce((a, x) => a + x.img.length, 0);
+  return `<div class="tiles">
+    <div class="tile"><b>${ds.length}일</b><span>기록한 날</span></div>
+    <div class="tile"><b>${n}장</b><span>사진</span></div>
+    ${bike ? `<div class="tile"><b>${bike}일</b><span>자전거로 달린 날</span></div>` : ''}
+    <div class="tile"><b>약 ${(Math.round(km / 100) * 100).toLocaleString()} km</b><span>지도 위 동선</span></div>
+  </div>`;
+}
+let picList = [];
+function toPart(k) {
+  curPart = k; active = lastOf(k);
+  setMode('sum'); $('sum').scrollTop = 0; showPart(k);
+  saveProg(k < 2 ? firstOf(k + 1) : -1);
+  const s = SEGS[k], r = range(k), last = k === 2, [course, how] = s.sub.split(' · ');
+  const all = r.n.flatMap(x => x.img.map((p, j) => ({ x, p, j })));
+  const pick = all.length <= 6 ? all : [...Array(6)].map((_, i) => all[Math.round(i * (all.length - 1) / 5)]);
+  picList = pick.map(({ x, p }) => ({ src:p.src, cap:`${md(x.d)} · ${x.place || x.title || ''}` }));
+  const whole = last ? `
+    <h2>여섯 달, 세 갈래 길 전체</h2>
+    ${tilesHTML(DAYS, pathKm(R))}
+    ${factsHTML(DAYS)}
+    <div class="partSum">${SEGS.map((t, j) => { const q = range(j), im = q.n.find(x => x.img.length)?.img[0];
+      return `<div class="pcard" style="--c:${t.color}">${im ? `<img src="${im.src}" alt="" loading="lazy">` : ''}<div><b>${t.name}</b>${md(q.a)} ~ ${md(q.b)} · ${q.n.length}일<br>${t.sub}</div><button data-k="${j}">이 길 다시 보기</button></div>`; }).join('')}</div>` : '';
   $('sumIn').innerHTML = `
-    <div class="kicker">여행을 마치며</div>
-    <h1>${DAYS[0].d.replace(/-/g,'.')} – ${DAYS.at(-1).d.slice(5).replace('-','.')}, ${DAYS.length}일의 길</h1>
-    <div class="tiles">
-      <div class="tile"><b>${DAYS.length}일</b><span>기록한 날</span></div>
-      <div class="tile"><b>${nPh}장</b><span>사진</span></div>
-      <div class="tile"><b>${bike.length}일</b><span>자전거로 달린 날</span></div>
-      <div class="tile"><b>약 ${(Math.round(routeKm / 100) * 100).toLocaleString()} km</b><span>지도 위 동선</span></div>
-    </div>
-    <ul class="facts">
-      ${longest ? `<li><b>가장 멀리 달린 날</b>${longest.kmSrc === 'GPS' ? '약 ' : ''}${longest.km} km — ${day(longest)}</li>` : ''}
-      <li><b>가장 추웠던 날</b>${cold.w.lo}°C — ${day(cold)}</li>
-      <li><b>가장 더웠던 날</b>${hot.w.hi}°C — ${day(hot)}</li>
-      <li><b>눈·비</b>눈 온 날 ${ws.filter(x => x.w.sn >= .5).length}일 · 비 온 날 ${ws.filter(x => x.w.pr >= 1).length}일</li>
-    </ul>
-    <h2>세 갈래 길</h2>
-    <div class="partSum">${SEGS.map((s, k) => { const r = range(k), im = r.n.find(x => x.img.length)?.img[0];
-      return `<div class="pcard" style="--c:${s.color}">${im ? `<img src="${im.src}" alt="" loading="lazy">` : ''}<div><b>${s.name}</b>${md(r.a)} ~ ${md(r.b)} · ${r.n.length}일<br>${s.sub}</div><button data-k="${k}">이 길 다시 보기</button></div>`; }).join('')}</div>
-    <div class="btns"><button class="go" id="again">첫날부터 다시 보기</button><button class="go sub" id="home2">처음 화면으로</button></div>
-    <h2>여행을 본 감상을 남겨 주세요</h2>
-    <form id="noteForm"><input id="nName" maxlength="20" placeholder="이름 또는 별명"><textarea id="nText" maxlength="300" placeholder="짧은 감상 한마디" required></textarea><input id="nHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px"><button>메모 붙이기</button></form>
+    <div class="kicker">${k + 1}부를 마치며<span class="badge">초안 1교 · 베타</span></div>
+    <h1>${s.short}<br><span class="h1s">${md(r.a)} ~ ${md(r.b)} · ${r.n.length}일 · ${how}</span></h1>
+    <p class="course">${course}</p>
+    ${tilesHTML(r.n, pathKm(segPts(k)))}
+    ${factsHTML(r.n)}
+    ${pick.length ? `<div class="pics">${pick.map((q, i) => `<img src="${q.p.src}" data-i="${i}" alt="" loading="lazy">`).join('')}</div>` : ''}
+    ${whole}
+    <h2>${k + 1}부를 본 소감을 남겨 주세요</h2>
+    <p class="small" style="margin-bottom:0">격려 한마디도, 고쳤으면 하는 점도, 더 보고 싶은 것도 좋아요. 모아서 다음 판에 반영하겠습니다.${last ? ' 여행 전체에 대한 말도 반갑습니다.' : ''}</p>
+    <div class="kinds">${['격려', '의견', '아이디어'].map((t, i) => `<button type="button" class="kind${i ? '' : ' on'}" data-t="${t}">${['👏', '💬', '💡'][i]} ${t}</button>`).join('')}</div>
+    <form id="noteForm"><input id="nName" maxlength="20" placeholder="이름 또는 별명"><textarea id="nText" maxlength="280" required></textarea><input id="nHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px"><button>메모 붙이기</button></form>
     <p class="small" id="noteInfo"></p>
-    <div class="wall" id="wall"></div>`;
+    <h2 style="font-size:16px;margin-top:18px">${last ? '지금까지 남겨진 메모' : `${k + 1}부에 남겨진 메모`}</h2>
+    <div class="wall" id="wall"></div>
+    ${last ? `<div class="choose"><p class="ask">끝까지 함께 와 주셔서 고맙습니다.</p><p class="small">남겨 주신 의견을 모아 다음 판(2교)에서 고치겠습니다.</p>
+        <button class="go" id="again">첫날부터 다시 보기</button><button class="go sub" id="home2">처음 화면으로</button></div>`
+      : `<div class="choose"><p class="ask">${k + 2}부, ${NEXT_TO[k + 1]} 이어 갈까요?</p>
+        <button class="go" id="goNext">${k + 2}부 · ${SEGS[k + 1].short} 이어 보기 →</button><button class="go sub" id="stop">오늘은 여기까지</button></div>`}`;
+  const PH = { 격려:'응원 한마디', 의견:'보기 불편했던 점, 고쳤으면 하는 점', 아이디어:'더 넣었으면 하는 것, 이렇게 보여 주면 좋겠다는 생각' };
+  let kind = '격려'; $('nText').placeholder = PH[kind];
+  document.querySelectorAll('.kind').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.kind').forEach(c => c.classList.toggle('on', c === b)); kind = b.dataset.t; $('nText').placeholder = PH[kind]; });
+  document.querySelectorAll('.dl').forEach(a => a.onclick = e => { e.preventDefault(); go(+a.dataset.i); });
+  document.querySelectorAll('.pics img').forEach(m => m.onclick = () => openList(picList, +m.dataset.i));
   document.querySelectorAll('.pcard button').forEach(b => b.onclick = () => go(firstOf(+b.dataset.k)));
-  $('again').onclick = () => go(0);
-  $('home2').onclick = toIntro;
-})();
+  if (last) { $('again').onclick = () => go(0); $('home2').onclick = toIntro; }
+  else { $('goNext').onclick = () => go(firstOf(k + 1)); $('stop').onclick = () => bye(k); }
+  $('noteForm').onsubmit = e => postNote(e, `[${k + 1}부 · ${kind}] `);
+  paintNotes();
+}
+function bye(k) {   // 오늘은 여기까지: 다음에 같은 기기로 오면 다음 부부터 이어 보기
+  saveProg(firstOf(k + 1)); $('sum').scrollTop = 0;
+  $('sumIn').innerHTML = `
+    <div class="kicker">오늘은 여기까지</div>
+    <h1>함께 달려 주셔서 고맙습니다</h1>
+    <p class="lead">${k + 1}부까지 보셨어요. 다음에 같은 기기로 이 주소에 다시 오시면, 처음 화면에서 <b>${k + 2}부부터 이어 보기</b>를 누르시면 됩니다.</p>
+    <div class="btns"><button class="go sub" id="byeHome">처음 화면으로</button><button class="go sub" id="byeGo">그래도 ${k + 2}부 보기 →</button></div>`;
+  $('byeHome').onclick = toIntro; $('byeGo').onclick = () => go(firstOf(k + 1));
+}
 
-// 감상 메모: NOTE_URL(구글 시트 웹 앱)이 있으면 모두가 함께 보는 메모판, 없거나 안 되면 이 기기에만 저장
-const NOTE_URL = '';
+// 피드백 메모: NOTE_URL(구글 시트 웹 앱)이 되면 모두가 함께 보는 메모판, 안 되면 이 기기에만 저장
+const NOTE_URL = 'https://script.google.com/macros/s/AKfycbwsKFY-F-tan1rhXQiSkmBCA2uHgZi2gf2GTLdJm-m9622eLpbMG-AgZ7FHIKl3Q1fJ/exec';
 const NOTE_KEY = 'trip-memo-notes-v1';
 const loadLocal = () => { try { return JSON.parse(localStorage.getItem(NOTE_KEY)) || []; } catch (e) { return []; } };
-let shared = false;
-function paintNotes(ns) {
+const TAG = /^\[(\d)부 · (격려|의견|아이디어)\]\s*/;
+const parseNote = n => { const t = String(n.text || ''), m = t.match(TAG); return { name:n.name, at:n.at, part:m ? +m[1] : 0, kind:m ? m[2] : '', body:m ? t.replace(TAG, '') : t }; };
+let shared = false, allNotes = [];
+async function loadNotes() {
+  if (NOTE_URL) {
+    try { const j = await (await fetch(NOTE_URL)).json(); if (j.ok) { shared = true; allNotes = j.notes.map(parseNote); return paintNotes(); } } catch (e) {}
+  }
+  shared = false; allNotes = loadLocal().map(parseNote); paintNotes();
+}
+function paintNotes() {
+  if (!$('wall')) return;
+  const ns = curPart === 2 ? allNotes : allNotes.filter(n => n.part === curPart + 1);
   $('wall').innerHTML = ns.length ? ns.slice().reverse().map((n, k) =>
-    `<div class="note" style="--r:${[-2, 1.5, -1, 2.2, -1.6][k % 5]}deg">${esc(n.text)}<div class="by">— ${esc(n.name || '익명')} · ${esc(n.at)}</div></div>`).join('')
+    `<div class="note" style="--r:${[-2, 1.5, -1, 2.2, -1.6][k % 5]}deg">${n.kind ? `<span class="tag">${n.part}부 · ${n.kind}</span>` : ''}${esc(n.body)}<div class="by">— ${esc(n.name || '익명')} · ${esc(n.at)}</div></div>`).join('')
     : '<div class="empty">아직 남긴 메모가 없습니다. 첫 메모를 붙여 주세요.</div>';
   $('noteInfo').textContent = shared ? '남긴 메모는 이 메모판에 함께 붙습니다. 이름은 별명도 괜찮아요.'
-    : '지금은 남긴 메모가 이 기기(브라우저)에만 저장됩니다.';
+    : '지금은 메모판에 연결되지 않아, 남긴 메모가 이 기기(브라우저)에만 저장됩니다.';
 }
-async function drawNotes() {
-  if (NOTE_URL) {
-    try { const j = await (await fetch(NOTE_URL)).json(); if (j.ok) { shared = true; return paintNotes(j.notes); } } catch (e) {}
-  }
-  shared = false; paintNotes(loadLocal());
-}
-$('noteForm').onsubmit = async e => {
+async function postNote(e, tag) {
   e.preventDefault();
-  const text = $('nText').value.trim(); if (!text) return;
-  const note = { name:$('nName').value.trim(), text, hp:$('nHp').value };
+  const body = $('nText').value.trim(); if (!body) return;
+  const text = tag + body, note = { name:$('nName').value.trim(), text, hp:$('nHp').value };
   const btn = $('noteForm').querySelector('button'); btn.disabled = true; btn.textContent = '붙이는 중…';
   let ok = false;
   if (shared) {
     try { const j = await (await fetch(NOTE_URL, { method:'POST', body:JSON.stringify(note) })).json(); ok = j.ok;
       if (!ok && j.err === 'busy') alert('지금 메모가 많이 몰렸어요. 잠시 뒤에 다시 붙여 주세요.'); } catch (err) {}
-  }
-  if (!shared) {
+  } else {
     const ns = loadLocal(); ns.push({ name:note.name, text, at:new Date().toISOString().slice(0, 10) });
     try { localStorage.setItem(NOTE_KEY, JSON.stringify(ns)); ok = true; } catch (err) {}
   }
   btn.disabled = false; btn.textContent = '메모 붙이기';
-  if (ok) { $('nText').value = ''; drawNotes(); }
+  if (ok) { $('nText').value = ''; loadNotes(); }
   else if (shared) alert('메모를 붙이지 못했어요. 잠시 뒤에 다시 해 주세요.');
-};
-drawNotes();
+}
+loadNotes();
 
 setLook(0);
 toIntro();
