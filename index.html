@@ -77,7 +77,6 @@
   .phm .ld, .phm .dot { opacity:0; transition:opacity .25s; transition-delay:var(--dl); }
   .phm.in .card { transform:rotate(var(--r)); opacity:1; } .phm.in .ld, .phm.in .dot { opacity:1; }
   .phm.in .card:hover { transform:rotate(0) scale(1.07); box-shadow:0 6px 18px rgba(0,0,0,.35); transition-delay:0s; }
-  .phint { font-size:12.5px; color:var(--muted); margin:-4px 0 10px; }
 
   /* 여행 화면: 아래 넘김 막대 */
   #pager { align-items:center; gap:8px; padding:8px 14px calc(8px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:#fff; }
@@ -499,7 +498,6 @@ function go(i) {
     <div class="place">${esc(x.place)}</div>
     ${dist ? `<div class="dist">${dist}</div>` : ''}
     ${wxLine(x.w, x.est) || '<div style="height:8px"></div>'}
-    ${x.img.length ? `<div class="phint">📷 사진 ${x.img.length}장 · 지도 위 사진을 누르면 크게 볼 수 있어요</div>` : ''}
     ${x.memo.length ? `<ul>${x.memo.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
     ${x.food ? `<div class="row"><b>돈·밥</b>${esc(x.food)}</div>` : ''}
     ${x.body ? `<div class="row"><b>몸·날씨</b>${esc(x.body)}</div>` : ''}
