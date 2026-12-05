@@ -163,9 +163,9 @@ function wxLine(w, est) {
   const k = w.sn >= .5 ? ['❄️', '눈'] : w.pr >= 10 ? ['🌧️', '비 많이'] : w.pr >= 1 ? ['🌧️', '비'] : w.pr >= .2 ? ['🌦️', '약한 비']
     : w.c <= 1 ? ['☀️', '맑음'] : w.c === 2 ? ['🌤️', '구름 조금'] : ['☁️', '흐림'];
   const bits = [`<b>${k[0]} ${k[1]}</b>`, `${w.lo}~${w.hi}°C`];
-  if (w.sn >= .5) bits.push(`눈 ${w.sn}cm`); else if (w.pr >= 1) bits.push(`비 ${w.pr}mm`);
+  if (w.sn >= .5) bits.push(`${w.sn}cm`); else if (w.pr >= 1) bits.push(`${w.pr}mm`);
   if (w.wind >= 30) bits.push(`바람 셈 ${w.wind}km/h`);
-  return `<div class="wx" title="2016년 그날 그 근처의 기상 재분석 자료(Open-Meteo). 실제 관측과 다를 수 있습니다.">${bits.join(' · ')} <span>· 그날 그 근처 날씨${est ? '(위치 짐작)' : ''}</span></div>`;
+  return `<div class="wx" title="2016년 그날 그 근처의 기상 재분석 자료(Open-Meteo). 실제 관측과 다를 수 있습니다.">${bits.join(' · ')}</div>`;
 }
 
 // 경로 점마다 구간 색, 큰 점프는 점선
@@ -270,7 +270,7 @@ DAYS.forEach((x, i) => {
       <div><h2>${s.name}</h2><div class="s">${s.sub}<br>${n[0].d.slice(5).replace('-','/')} ~ ${n.at(-1).d.slice(5).replace('-','/')} · ${n.length}일</div></div></div>`); }
   nPh += x.img.length;
   const mode = x.mode && x.mode !== '모름' ? x.mode : '';
-  const dist = x.km ? `이동 <b>${x.kmSrc === 'GPS' ? '약 ' : ''}${x.km.toLocaleString()} km</b> <span>· ${x.kmSrc === '일지' ? '일지 기록' : '사진 위치로 잰 직선거리'}</span>${mode ? ' · ' + esc(mode) : ''}`
+  const dist = x.km ? `이동 <b>${x.kmSrc === 'GPS' ? '약 ' : ''}${x.km.toLocaleString()} km</b>${mode ? ' · ' + esc(mode) : ''}`
     : (mode ? esc(mode) : '');
   list.insertAdjacentHTML('beforeend', `<article class="day" data-i="${i}" style="--c:${s.color}">
     <div class="date"><span>${+x.d.slice(5,7)}월 ${+x.d.slice(8)}일 (${wd(x.d)}) · ${dayNo(x.d)}일째</span><span style="color:${s.color}">${s.short}</span></div>
