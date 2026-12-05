@@ -54,6 +54,12 @@
   .char { pointer-events:none; }
   .char .flip { width:64px; height:56px; transition:transform .25s; filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
   .char .flip.w { transform:scaleX(-1); }
+  .char .flip { display:flex; align-items:flex-end; justify-content:center; padding-bottom:4px; }
+  .char .flip svg { width:64px; height:56px; margin-bottom:-4px; }
+  .char .flip img.me { width:34px; height:auto; }
+  .moving img.me { animation:bob .25s ease-in-out infinite alternate; }
+  nav button img.me { width:30px; height:26px; object-fit:contain; margin:2px; }
+  .sec img.me { width:58px; height:50px; object-fit:contain; flex:none; background:rgba(255,255,255,.92); border-radius:10px; padding:4px; }
   svg .wheel, svg .crank { transform-box:fill-box; transform-origin:center; }
   svg .legB { opacity:0; }
   .moving .wheel { animation:spin .45s linear infinite; }
@@ -148,7 +154,9 @@ function walker(c) {
       <path d="M29.5 6.5h13" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/><path d="M32.5 6.5a3.6 3.6 0 0 1 7.2 0z" fill="#e3c98f" stroke="${INK}" stroke-width="1.2"/>
     </g></svg>`;
 }
-const CHAR = [cyclist(SEGS[0].color, false), cyclist(SEGS[1].color, true), walker(SEGS[2].color)];
+// 1·2부 자전거 = 내 사진을 오린 작은 그림(팀장님 2026-12-05). cyclist()는 되돌릴 때를 위해 남김
+const ME = '<img class="me" src="img/me.png" alt="자전거 탄 나">';
+const CHAR = [ME, ME, walker(SEGS[2].color)];
 
 // ── 도우미 ──
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
