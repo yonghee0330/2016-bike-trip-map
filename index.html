@@ -131,6 +131,16 @@
   .choose .ask { margin:0 0 12px; }
   .choose .go { margin:4px 6px 4px 0; }
   .lead { font-size:16px; line-height:1.85; color:#36424c; }
+  /* 사진 슬라이드(부 정리) */
+  #lb .sbar { position:absolute; top:12px; left:14px; right:60px; display:none; align-items:center; gap:12px; color:#ddd; font-size:13px; }
+  #lb.show .sbar { display:flex; }
+  #lb.show .cap { bottom:22px; font-size:14.5px; }
+  #lb .sbar button { border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.12); color:#fff; border-radius:16px; padding:5px 14px; font-size:13px; cursor:pointer; white-space:nowrap; }
+  #lb .sbar .prog { flex:1; height:3px; background:rgba(255,255,255,.2); border-radius:2px; overflow:hidden; }
+  #lb .sbar .prog i { display:block; height:100%; width:0; background:#fff; transition:width .3s; }
+  #lb img.fade { animation:lbf .6s ease-out; }
+  @keyframes lbf { from { opacity:0; transform:scale(.985); } to { opacity:1; transform:none; } }
+  .slideBtns { margin:2px 0 10px; } .slideBtns .go { margin:4px 6px 4px 0; padding:10px 22px; font-size:15px; }
   /* 사진 크게 */
   #lb { position:fixed; inset:0; background:rgba(0,0,0,.9); display:none; align-items:center; justify-content:center; z-index:2000; cursor:zoom-out; }
   #lb img { max-width:96vw; max-height:88vh; cursor:default; } #lb .cap { position:absolute; bottom:14px; left:0; right:0; text-align:center; color:#ddd; font-size:13.5px; }
@@ -202,7 +212,7 @@
   </nav>
   <section id="sum"><div class="sumIn" id="sumIn"></div></section>
 </div>
-<div id="lb"><img id="lbImg" alt=""><button class="nav" id="lbPrev" aria-label="이전 사진">‹</button><button class="nav" id="lbNext" aria-label="다음 사진">›</button><button class="x" aria-label="닫기">×</button><div class="cap" id="lbCap"></div></div>
+<div id="lb"><img id="lbImg" alt=""><button class="nav" id="lbPrev" aria-label="이전 사진">‹</button><button class="nav" id="lbNext" aria-label="다음 사진">›</button><button class="x" aria-label="닫기">×</button><div class="cap" id="lbCap"></div><div class="sbar"><button id="lbPlay" type="button">❚❚ 멈춤</button><button id="lbSpeed" type="button">보통</button><div class="prog"><i id="lbProg"></i></div><span id="lbNum"></span></div></div>
 <script>
 const T = window.TRIP, DAYS = T.days, R = T.route;
 const SEGS = [
@@ -719,8 +729,26 @@ function showLb() {
   const n = lbList.length; if (!n) return;
   lbK = (lbK + n) % n; $('lbImg').src = lbList[lbK].src; $('lbCap').textContent = lbList[lbK].cap;
   $('lbPrev').style.display = $('lbNext').style.display = n > 1 ? '' : 'none';
+  if ($('lb').classList.contains('show')) {
+    $('lbNum').textContent = `${lbK + 1} / ${n}`; $('lbProg').style.width = (lbK + 1) / n * 100 + '%';
+    new Image().src = lbList[(lbK + 1) % n].src;   // 다음 사진 미리 받기
+    if (slideOn) playSlides(true);
+  }
 }
-$('lb').onclick = e => { if (e.target === $('lb') || e.target.classList.contains('x')) $('lb').style.display = 'none'; };
+// ── 사진 슬라이드: 크게 보기 창에서 몇 초마다 다음 사진으로 ──
+let slideT = 0, slideOn = false, slideSp = 0;
+const SPEED = [[3500, '보통'], [2000, '빠르게'], [5500, '천천히']];
+function playSlides(on) {
+  slideOn = on; clearTimeout(slideT);
+  $('lbPlay').textContent = on ? '❚❚ 멈춤' : (lbK >= lbList.length - 1 ? '↺ 처음부터' : '▶ 재생');
+  if (on) slideT = setTimeout(() => { if (lbK >= lbList.length - 1) { playSlides(false); return; } lbK++; showLb(); }, SPEED[slideSp][0]);
+}
+function slideshow(list) { if (!list.length) return; $('lb').classList.add('show'); slideOn = true; openList(list, 0); }
+function closeLb() { $('lb').style.display = 'none'; $('lb').classList.remove('show'); clearTimeout(slideT); slideOn = false; }
+$('lbImg').onload = () => { const m = $('lbImg'); m.classList.remove('fade'); void m.offsetWidth; m.classList.add('fade'); };
+$('lbPlay').onclick = () => { if (!slideOn && lbK >= lbList.length - 1) { lbK = 0; slideOn = true; showLb(); } else playSlides(!slideOn); };
+$('lbSpeed').onclick = () => { slideSp = (slideSp + 1) % SPEED.length; $('lbSpeed').textContent = SPEED[slideSp][1]; if (slideOn) playSlides(true); };
+$('lb').onclick = e => { if (e.target === $('lb') || e.target.classList.contains('x')) closeLb(); };
 $('lbPrev').onclick = () => { lbK--; showLb(); };
 $('lbNext').onclick = () => { lbK++; showLb(); };
 $('bPrev').onclick = () => go(active - 1);
@@ -729,8 +757,12 @@ $('bHome').onclick = toIntro;
 $('bFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else goFull(); };
 if (!document.documentElement.requestFullscreen) $('bFull').style.display = 'none';
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { $('lb').style.display = 'none'; return; }
-  if (lbOpen()) { if (e.key === 'ArrowRight') { lbK++; showLb(); } else if (e.key === 'ArrowLeft') { lbK--; showLb(); } return; }
+  if (e.key === 'Escape') { closeLb(); return; }
+  if (lbOpen()) {
+    if (e.key === 'ArrowRight') { lbK++; showLb(); } else if (e.key === 'ArrowLeft') { lbK--; showLb(); }
+    else if (e.key === ' ' && $('lb').classList.contains('show')) { e.preventDefault(); $('lbPlay').click(); }
+    return;
+  }
   if (!document.body.classList.contains('m-trip') || e.target.closest('input, textarea')) return;
   if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); go(active - 1); }
@@ -797,6 +829,8 @@ function toPart(k) {
   const all = r.n.flatMap(x => x.img.map((p, j) => ({ x, p, j })));
   const pick = all.length <= 6 ? all : [...Array(6)].map((_, i) => all[Math.round(i * (all.length - 1) / 5)]);
   picList = pick.map(({ x, p }) => ({ src:p.src, cap:`${md(x.d)} · ${x.place || x.title || ''}` }));
+  const slideCap = ds => ds.flatMap(x => x.img.map(p => ({ src:p.src, cap:`${md(x.d)} · ${dayNo(x.d)}일째 · ${x.title || x.place || ''}` })));
+  const partSlides = slideCap(r.n), allSlides = last ? slideCap(DAYS) : [];
   const whole = last ? `
     <h2>여섯 달, 세 갈래 길 전체</h2>
     ${tilesHTML(DAYS, pathKm(R))}
@@ -810,7 +844,9 @@ function toPart(k) {
     ${tilesHTML(r.n, pathKm(segPts(k)))}
     ${factsHTML(r.n)}
     ${pick.length ? `<div class="pics">${pick.map((q, i) => `<img src="${q.p.src}" data-i="${i}" alt="" loading="lazy">`).join('')}</div>` : ''}
+    ${partSlides.length ? `<div class="slideBtns"><button class="go" id="slides">▶ ${k + 1}부 사진 ${partSlides.length}장 슬라이드로 보기</button></div>` : ''}
     ${whole}
+    ${allSlides.length ? `<div class="slideBtns"><button class="go" id="slidesAll">▶ 여행 전체 사진 ${allSlides.length}장 슬라이드로 보기</button></div>` : ''}
     <h2>${k + 1}부를 본 소감을 남겨 주세요</h2>
     <p class="small" style="margin-bottom:0">격려 한마디도, 고쳤으면 하는 점도, 더 보고 싶은 것도 좋아요. 모아서 다음 판에 반영하겠습니다.${last ? ' 여행 전체에 대한 말도 반갑습니다.' : ''}</p>
     <div class="kinds">${['격려', '의견', '아이디어'].map((t, i) => `<button type="button" class="kind${i ? '' : ' on'}" data-t="${t}">${['👏', '💬', '💡'][i]} ${t}</button>`).join('')}</div>
@@ -828,6 +864,8 @@ function toPart(k) {
     document.querySelectorAll('.kind').forEach(c => c.classList.toggle('on', c === b)); kind = b.dataset.t; $('nText').placeholder = PH[kind]; });
   document.querySelectorAll('.dl').forEach(a => a.onclick = e => { e.preventDefault(); go(+a.dataset.i); });
   document.querySelectorAll('.pics img').forEach(m => m.onclick = () => openList(picList, +m.dataset.i));
+  if ($('slides')) $('slides').onclick = () => slideshow(partSlides);
+  if ($('slidesAll')) $('slidesAll').onclick = () => slideshow(allSlides);
   document.querySelectorAll('.pcard button').forEach(b => b.onclick = () => go(firstOf(+b.dataset.k)));
   if (last) { $('again').onclick = () => go(0); $('home2').onclick = toIntro; }
   else { $('goNext').onclick = () => go(firstOf(k + 1)); $('stop').onclick = () => bye(k); }
