@@ -9,6 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/datamaps@0.5.9/dist/datamaps.world.min.js"></script>
 <script src="data.js"></script>
+<script src="videos.js"></script>
 <style>
   :root { --ink:#24303a; --muted:#6b7680; --line:#e4e0d8; --paper:#faf8f3; --card:#fff; --accent:#c2562d; --accent2:#2f6f8f; }
   * { box-sizing:border-box; }
@@ -77,6 +78,7 @@
   .phm .ld, .phm .dot { opacity:0; transition:opacity .25s; transition-delay:var(--dl); }
   .phm.in .card { transform:rotate(var(--r)); opacity:1; } .phm.in .ld, .phm.in .dot { opacity:1; }
   .phm.in .card:hover { transform:rotate(0) scale(1.07); box-shadow:0 6px 18px rgba(0,0,0,.35); transition-delay:0s; }
+  .phm .card.vc::after { content:''; position:absolute; left:50%; top:50%; width:30px; height:30px; margin:-15px 0 0 -15px; border-radius:50%; background:rgba(0,0,0,.5) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3.6 2.4v5.2L8 5z' fill='%23fff'/%3E%3C/svg%3E") center/70% no-repeat; box-shadow:0 0 0 2px rgba(255,255,255,.85); }
 
   /* 여행 화면: 아래 넘김 막대 */
   #pager { align-items:center; gap:8px; padding:8px 14px calc(8px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:#fff; }
@@ -143,7 +145,7 @@
   .slideBtns { margin:2px 0 10px; } .slideBtns .go { margin:4px 6px 4px 0; padding:10px 22px; font-size:15px; }
   /* 사진 크게 */
   #lb { position:fixed; inset:0; background:rgba(0,0,0,.9); display:none; align-items:center; justify-content:center; z-index:2000; cursor:zoom-out; }
-  #lb img { max-width:96vw; max-height:88vh; cursor:default; } #lb .cap { position:absolute; bottom:14px; left:0; right:0; text-align:center; color:#ddd; font-size:13.5px; }
+  #lb img { max-width:96vw; max-height:88vh; cursor:default; } #lb video { display:none; max-width:96vw; max-height:84vh; background:#000; cursor:default; } #lb .cap { position:absolute; bottom:14px; left:0; right:0; text-align:center; color:#ddd; font-size:13.5px; }
   #lb .nav { position:absolute; top:50%; transform:translateY(-50%); width:48px; height:48px; border-radius:50%; border:0; background:rgba(255,255,255,.18); color:#fff; font-size:26px; line-height:1; cursor:pointer; }
   #lb .nav:hover { background:rgba(255,255,255,.32); } #lbPrev { left:14px; } #lbNext { right:14px; }
   #lb .x { position:absolute; top:12px; right:14px; border:0; background:none; color:#ddd; font-size:30px; cursor:pointer; line-height:1; }
@@ -180,6 +182,7 @@
     body.m-intro #app { grid-template-columns:1fr; grid-template-rows:32vh minmax(0, 1fr); grid-template-areas:"map" "intro"; }
     body.m-trip #app { grid-template-columns:1fr; grid-template-rows:54vh minmax(0, 1fr) auto; grid-template-areas:"map" "jour" "pager"; }
     .phm { --w:76px; --h:58px; } .phm .card { padding:3px; } .phm .card span { right:5px; bottom:5px; font-size:9.5px; }
+    .phm .card.vc::after { width:22px; height:22px; margin:-11px 0 0 -11px; }
     #lb .nav { width:40px; height:40px; font-size:22px; } #lbPrev { left:6px; } #lbNext { right:6px; }
     body.m-sum #app { grid-template-columns:1fr; grid-template-rows:28vh minmax(0, 1fr); grid-template-areas:"map" "sum"; }
     .introIn, .sumIn { padding:24px 20px 40px; }
@@ -212,9 +215,13 @@
   </nav>
   <section id="sum"><div class="sumIn" id="sumIn"></div></section>
 </div>
-<div id="lb"><img id="lbImg" alt=""><button class="nav" id="lbPrev" aria-label="이전 사진">‹</button><button class="nav" id="lbNext" aria-label="다음 사진">›</button><button class="x" aria-label="닫기">×</button><div class="cap" id="lbCap"></div><div class="sbar"><button id="lbPlay" type="button">❚❚ 멈춤</button><button id="lbSpeed" type="button">보통</button><div class="prog"><i id="lbProg"></i></div><span id="lbNum"></span></div></div>
+<div id="lb"><img id="lbImg" alt=""><video id="lbVid" playsinline controls preload="auto"></video><button class="nav" id="lbPrev" aria-label="이전 사진">‹</button><button class="nav" id="lbNext" aria-label="다음 사진">›</button><button class="x" aria-label="닫기">×</button><div class="cap" id="lbCap"></div><div class="sbar"><button id="lbPlay" type="button">❚❚ 멈춤</button><button id="lbSpeed" type="button">보통</button><div class="prog"><i id="lbProg"></i></div><span id="lbNum"></span></div></div>
 <script>
 const T = window.TRIP, DAYS = T.days, R = T.route;
+// 영상: videos.js(그날 짧은 영상)를 날짜별로 붙이고, 사진과 함께 시각 순으로 보여 준다
+const VIDS = window.VIDS || {}; DAYS.forEach(x => { x.vid = VIDS[x.d] || []; });
+const media = x => x.vid.length ? [...x.img, ...x.vid].sort((a, b) => (a.t || '').localeCompare(b.t || '')) : x.img;
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const SEGS = [
   { name:'1부 · 북한 접경', short:'북한 접경', sub:'단둥 → 압록강 → 두만강 → 연길 · 자전거', color:'#c2562d' },
   { name:'2부 · 티베트 고원', short:'티베트 고원', sub:'란저우 → 간쑤·칭하이·쓰촨 → 티베트 · 자전거', color:'#2f6f8f' },
@@ -591,17 +598,17 @@ function showDay(x) {
 let phMk = [], phTimer = 0;
 function placePhotos(x) {
   photos.clearLayers(); phMk = []; clearTimeout(phTimer);
-  const n = x.img.length; if (!n) return;
+  const list = media(x), n = list.length; if (!n) return;
   const i = DAYS.indexOf(x), pe = prevEndOf(i);
   let a, b;
   if (x.r) { a = pe ?? x.r[0]; b = x.r[1]; if (hav(R[a], R[b]) > 600) a = x.r[0]; }   // 비행·기차 같은 먼 점프는 그날 머문 곳에만
   else if (pe != null) a = b = pe; else return;
   const c = SEGS[x.seg].color, tilt = [-3, 2.5, -1.5, 3, -2.5, 1.5];
-  x.img.forEach((p, k) => {
+  list.forEach((p, k) => {
     const ix = Math.round(a + (b - a) * (n === 1 ? 1 : k / (n - 1)));
     const tm = p.t && p.t !== '00:00' ? p.t : '';
     const icon = L.divIcon({ className:'phm', iconSize:[0, 0], iconAnchor:[0, 0],
-      html:`<svg class="ld" width="1" height="1"><line/><line/></svg><i class="dot"></i><div class="card" style="--r:${tilt[k % 6]}deg;--dl:${k * 70}ms"><img src="${p.src}" alt="${md(x.d)} 사진 ${k + 1}">${tm ? `<span>${tm}</span>` : ''}</div>` });
+      html:`<svg class="ld" width="1" height="1"><line/><line/></svg><i class="dot"></i><div class="card${p.v ? ' vc' : ''}" style="--r:${tilt[k % 6]}deg;--dl:${k * 70}ms"><img src="${p.src}" alt="${md(x.d)} ${p.v ? '영상' : '사진'} ${k + 1}">${p.v ? `<span>${mmss(p.dur)}</span>` : tm ? `<span>${tm}</span>` : ''}</div>` });
     const m = L.marker(R[ix], { icon, zIndexOffset:-200, keyboard:false, riseOnHover:true }).addTo(photos);
     m.on('click', () => openLb(k));
     m.getElement().style.setProperty('--c', c);
@@ -722,16 +729,21 @@ const lbOpen = () => $('lb').style.display === 'flex';
 let lbList = [], lbK = 0;
 function openList(list, k) { lbList = list; lbK = k; $('lb').style.display = 'flex'; showLb(); }
 function openLb(k) {   // 그날 사진들
-  const x = DAYS[active], n = x.img.length;
-  openList(x.img.map((p, j) => ({ src:p.src, cap:`${md(x.d)} · ${x.place || x.title || ''}${n > 1 ? ` · ${j + 1} / ${n}` : ''}${p.t && p.t !== '00:00' ? ' · ' + p.t : ''}` })), k);
+  const x = DAYS[active], list = media(x), n = list.length;
+  openList(list.map((p, j) => ({ src:p.src, v:p.v, cap:`${md(x.d)} · ${p.v ? '🎬 ' + p.cap : x.place || x.title || ''}${n > 1 ? ` · ${j + 1} / ${n}` : ''}${p.t && p.t !== '00:00' ? ' · ' + p.t : ''}` })), k);
 }
 function showLb() {
   const n = lbList.length; if (!n) return;
-  lbK = (lbK + n) % n; $('lbImg').src = lbList[lbK].src; $('lbCap').textContent = lbList[lbK].cap;
+  lbK = (lbK + n) % n; const it = lbList[lbK], v = $('lbVid');
+  if (it.v) {   // 영상: 그림 대신 영상 칸을 보여 주고 바로 재생(소리가 막히면 소리 없이)
+    $('lbImg').style.display = 'none'; v.style.display = 'block'; v.poster = it.src; v.src = it.v; v.muted = false;
+    v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+  } else { stopVid(); $('lbImg').style.display = ''; $('lbImg').src = it.src; }
+  $('lbCap').textContent = it.cap;
   $('lbPrev').style.display = $('lbNext').style.display = n > 1 ? '' : 'none';
   if ($('lb').classList.contains('show')) {
     $('lbNum').textContent = `${lbK + 1} / ${n}`; $('lbProg').style.width = (lbK + 1) / n * 100 + '%';
-    new Image().src = lbList[(lbK + 1) % n].src;   // 다음 사진 미리 받기
+    new Image().src = lbList[(lbK + 1) % n].src;   // 다음 사진(영상은 표지) 미리 받기
     if (slideOn) playSlides(true);
   }
 }
@@ -741,10 +753,15 @@ const SPEED = [[3500, '보통'], [2000, '빠르게'], [5500, '천천히']];
 function playSlides(on) {
   slideOn = on; clearTimeout(slideT);
   $('lbPlay').textContent = on ? '❚❚ 멈춤' : (lbK >= lbList.length - 1 ? '↺ 처음부터' : '▶ 재생');
-  if (on) slideT = setTimeout(() => { if (lbK >= lbList.length - 1) { playSlides(false); return; } lbK++; showLb(); }, SPEED[slideSp][0]);
+  const v = $('lbVid');
+  if (lbList[lbK]?.v) { if (on) { if (v.ended) slideStep(); else v.play().catch(() => {}); } else v.pause(); return; }   // 영상은 끝나면 넘어감
+  if (on) slideT = setTimeout(slideStep, SPEED[slideSp][0]);
 }
+function slideStep() { if (lbK >= lbList.length - 1) { playSlides(false); return; } lbK++; showLb(); }
+function stopVid() { const v = $('lbVid'); v.pause(); v.removeAttribute('src'); v.load(); v.style.display = 'none'; }
+$('lbVid').onended = () => { if (slideOn) slideStep(); };
 function slideshow(list) { if (!list.length) return; $('lb').classList.add('show'); slideOn = true; openList(list, 0); }
-function closeLb() { $('lb').style.display = 'none'; $('lb').classList.remove('show'); clearTimeout(slideT); slideOn = false; }
+function closeLb() { stopVid(); $('lb').style.display = 'none'; $('lb').classList.remove('show'); clearTimeout(slideT); slideOn = false; }
 $('lbImg').onload = () => { const m = $('lbImg'); m.classList.remove('fade'); void m.offsetWidth; m.classList.add('fade'); };
 $('lbPlay').onclick = () => { if (!slideOn && lbK >= lbList.length - 1) { lbK = 0; slideOn = true; showLb(); } else playSlides(!slideOn); };
 $('lbSpeed').onclick = () => { slideSp = (slideSp + 1) % SPEED.length; $('lbSpeed').textContent = SPEED[slideSp][1]; if (slideOn) playSlides(true); };
@@ -812,10 +829,11 @@ function factsHTML(ds) {
   </ul>`;
 }
 function tilesHTML(ds, km) {
-  const bike = ds.filter(x => /자전거/.test(x.mode)).length, n = ds.reduce((a, x) => a + x.img.length, 0);
+  const bike = ds.filter(x => /자전거/.test(x.mode)).length, n = ds.reduce((a, x) => a + x.img.length, 0), nv = ds.reduce((a, x) => a + x.vid.length, 0);
   return `<div class="tiles">
     <div class="tile"><b>${ds.length}일</b><span>기록한 날</span></div>
     <div class="tile"><b>${n}장</b><span>사진</span></div>
+    ${nv ? `<div class="tile"><b>${nv}개</b><span>영상</span></div>` : ''}
     ${bike ? `<div class="tile"><b>${bike}일</b><span>자전거로 달린 날</span></div>` : ''}
     <div class="tile"><b>약 ${(Math.round(km / 100) * 100).toLocaleString()} km</b><span>지도 위 동선</span></div>
   </div>`;
@@ -829,7 +847,8 @@ function toPart(k) {
   const all = r.n.flatMap(x => x.img.map((p, j) => ({ x, p, j })));
   const pick = all.length <= 6 ? all : [...Array(6)].map((_, i) => all[Math.round(i * (all.length - 1) / 5)]);
   picList = pick.map(({ x, p }) => ({ src:p.src, cap:`${md(x.d)} · ${x.place || x.title || ''}` }));
-  const slideCap = ds => ds.flatMap(x => x.img.map(p => ({ src:p.src, cap:`${md(x.d)} · ${dayNo(x.d)}일째 · ${x.title || x.place || ''}` })));
+  const slideCap = ds => ds.flatMap(x => media(x).map(p => ({ src:p.src, v:p.v, cap:`${md(x.d)} · ${dayNo(x.d)}일째 · ${p.v ? '🎬 ' + p.cap : x.title || x.place || ''}` })));
+  const cnt = l => { const v = l.filter(p => p.v).length; return `사진 ${l.length - v}장${v ? ` · 영상 ${v}개` : ''}`; };
   const partSlides = slideCap(r.n), allSlides = last ? slideCap(DAYS) : [];
   const whole = last ? `
     <h2>여섯 달, 세 갈래 길 전체</h2>
@@ -844,9 +863,9 @@ function toPart(k) {
     ${tilesHTML(r.n, pathKm(segPts(k)))}
     ${factsHTML(r.n)}
     ${pick.length ? `<div class="pics">${pick.map((q, i) => `<img src="${q.p.src}" data-i="${i}" alt="" loading="lazy">`).join('')}</div>` : ''}
-    ${partSlides.length ? `<div class="slideBtns"><button class="go" id="slides">▶ ${k + 1}부 사진 ${partSlides.length}장 슬라이드로 보기</button></div>` : ''}
+    ${partSlides.length ? `<div class="slideBtns"><button class="go" id="slides">▶ ${k + 1}부 ${cnt(partSlides)} 슬라이드로 보기</button></div>` : ''}
     ${whole}
-    ${allSlides.length ? `<div class="slideBtns"><button class="go" id="slidesAll">▶ 여행 전체 사진 ${allSlides.length}장 슬라이드로 보기</button></div>` : ''}
+    ${allSlides.length ? `<div class="slideBtns"><button class="go" id="slidesAll">▶ 여행 전체 ${cnt(allSlides)} 슬라이드로 보기</button></div>` : ''}
     <h2>${k + 1}부를 본 소감을 남겨 주세요</h2>
     <p class="small" style="margin-bottom:0">격려 한마디도, 고쳤으면 하는 점도, 더 보고 싶은 것도 좋아요. 모아서 다음 판에 반영하겠습니다.${last ? ' 여행 전체에 대한 말도 반갑습니다.' : ''}</p>
     <div class="kinds">${['격려', '의견', '아이디어'].map((t, i) => `<button type="button" class="kind${i ? '' : ' on'}" data-t="${t}">${['👏', '💬', '💡'][i]} ${t}</button>`).join('')}</div>
