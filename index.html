@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>2016 자전거 여행 — 하루 메모 지도</title>
+<title>2016년 자전거 여행 기억 지도</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
@@ -661,7 +661,7 @@ const goFull = () => { try { if (!document.fullscreenElement) document.documentE
 const nPh = DAYS.reduce((a, x) => a + x.img.length, 0);
 $('introIn').innerHTML = `
   <div class="kicker">${DAYS[0].d.replace(/-/g,'.')} – ${DAYS.at(-1).d.slice(5).replace('-','.')} · ${DAYS.length}일의 기록<span class="badge">초안 1교 · 베타</span></div>
-  <h1>여행 기억 지도<br><span style="font-weight:500;font-size:.62em;color:var(--muted)">2016년, 자전거와 배낭으로 지나간 길</span></h1>
+  <h1><span style="white-space:nowrap">2016년 자전거 여행</span> <span style="white-space:nowrap">기억 지도</span><br><span style="font-weight:500;font-size:.62em;color:var(--muted)">자전거와 배낭으로 지나간 길</span></h1>
   <div class="prologue">
     <p>안녕하세요, 이 지도에 와 주셔서 고맙습니다.</p>
     <p>2016년 봄, 자전거 한 대를 상자에 넣어 비행기에 싣고 중국 다롄을 거쳐 단둥으로 갔습니다. 북한과 맞닿은 압록강과 두만강을 따라 달렸고, 티베트 고원을 넘었고, 마지막에는 자전거 대신 배낭을 메고 인도와 네팔을 다녔습니다. 4월부터 10월까지, 여섯 달 가까운 길이었습니다.</p>
