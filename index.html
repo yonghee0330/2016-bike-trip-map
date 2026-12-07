@@ -801,11 +801,12 @@ const saveProg = i => { try { localStorage.setItem(PROG_KEY, String(i)); } catch
 const loadProg = () => { try { const v = localStorage.getItem(PROG_KEY); return v == null ? -1 : +v; } catch (e) { return -1; } };
 const lastOf = k => DAYS.map(x => x.seg).lastIndexOf(k);
 const segPts = k => R.filter((p, i) => ptSeg[i] === k);
-// 이동 거리에서 빼는 구간(팀장님 결정 2026-12-07): 연길→베이징→란저우 기차, 인도→한국 귀국 비행기.
-// 그날 안의 30km 미만 이동(역까지 택시, 베이징 시내 자전거 등)은 그대로 넣는다.
-const NO_KM = [['2016-05-03', '2016-05-06', '연길~란저우 기차'], ['2016-10-02', '2016-10-02', '귀국 비행기']];
+// 이동 거리에서 빼는 구간(팀장님 결정 2026-12-07): 연길→베이징→란저우 기차, 비행기 모두(인천→다롄, 시닝→쿤밍→콜카타, 콜카타→인천).
+// [시작일, 끝일, 이름, 이 거리(km) 이상인 한 구간만 뺌] — 같은 날의 짧은 이동(역·공항까지 택시, 다롄→단둥 버스, 베이징 시내 자전거)은 그대로 넣는다.
+const NO_KM = [['2016-05-03', '2016-05-06', '연길~란저우 기차', 30], ['2016-04-11', '2016-04-11', '비행기', 300],
+  ['2016-07-09', '2016-07-09', '비행기', 300], ['2016-10-02', '2016-10-02', '비행기', 300]];
 const ptDay = []; DAYS.forEach(x => { if (x.r) for (let i = x.r[0]; i <= x.r[1]; i++) ptDay[i] = x.d; });
-const noKm = i => hav(R[i - 1], R[i]) >= 30 ? NO_KM.find(([a, b]) => ptDay[i] >= a && ptDay[i] <= b) : null;
+const noKm = i => { const d = hav(R[i - 1], R[i]); return NO_KM.find(([a, b, , min]) => ptDay[i] >= a && ptDay[i] <= b && d >= min); };
 const segIx = k => R.map((p, i) => i).filter(i => k == null || ptSeg[i] === k);
 function pathKm(ix) {   // 점 번호 목록 → [거리, 뺀 구간 이름들]
   const cut = new Set(); let km = 0;
