@@ -801,7 +801,17 @@ const saveProg = i => { try { localStorage.setItem(PROG_KEY, String(i)); } catch
 const loadProg = () => { try { const v = localStorage.getItem(PROG_KEY); return v == null ? -1 : +v; } catch (e) { return -1; } };
 const lastOf = k => DAYS.map(x => x.seg).lastIndexOf(k);
 const segPts = k => R.filter((p, i) => ptSeg[i] === k);
-const pathKm = pts => pts.slice(1).reduce((a, p, i) => a + hav(pts[i], p), 0);
+// 이동 거리에서 빼는 구간(팀장님 결정 2026-12-07): 연길→베이징→란저우 기차, 인도→한국 귀국 비행기.
+// 그날 안의 30km 미만 이동(역까지 택시, 베이징 시내 자전거 등)은 그대로 넣는다.
+const NO_KM = [['2016-05-03', '2016-05-06', '연길~란저우 기차'], ['2016-10-02', '2016-10-02', '귀국 비행기']];
+const ptDay = []; DAYS.forEach(x => { if (x.r) for (let i = x.r[0]; i <= x.r[1]; i++) ptDay[i] = x.d; });
+const noKm = i => hav(R[i - 1], R[i]) >= 30 ? NO_KM.find(([a, b]) => ptDay[i] >= a && ptDay[i] <= b) : null;
+const segIx = k => R.map((p, i) => i).filter(i => k == null || ptSeg[i] === k);
+function pathKm(ix) {   // 점 번호 목록 → [거리, 뺀 구간 이름들]
+  const cut = new Set(); let km = 0;
+  ix.slice(1).forEach((i, j) => { const n = i === ix[j] + 1 && noKm(i); if (n) cut.add(n[2]); else km += hav(R[ix[j]], R[i]); });
+  return [km, [...cut]];
+}
 const NEXT_TO = ['', '티베트 고원으로', '인도·네팔로'];
 let curPart = 0;
 function next() {
@@ -828,14 +838,14 @@ function factsHTML(ds) {
     ${ws.length ? `<li><b>눈·비</b><span>눈 온 날 ${ws.filter(x => x.w.sn >= .5).length}일 · 비 온 날 ${ws.filter(x => x.w.pr >= 1).length}일</span></li>` : ''}
   </ul>`;
 }
-function tilesHTML(ds, km) {
+function tilesHTML(ds, [km, cut]) {
   const bike = ds.filter(x => /자전거/.test(x.mode)).length, n = ds.reduce((a, x) => a + x.img.length, 0), nv = ds.reduce((a, x) => a + x.vid.length, 0);
   return `<div class="tiles">
     <div class="tile"><b>${ds.length}일</b><span>기록한 날</span></div>
     <div class="tile"><b>${n}장</b><span>사진</span></div>
     ${nv ? `<div class="tile"><b>${nv}개</b><span>영상</span></div>` : ''}
     ${bike ? `<div class="tile"><b>${bike}일</b><span>자전거로 달린 날</span></div>` : ''}
-    <div class="tile"><b>약 ${(Math.round(km / 100) * 100).toLocaleString()} km</b><span>지도 위 동선</span></div>
+    <div class="tile"><b>약 ${(Math.round(km / 100) * 100).toLocaleString()} km</b><span>이동 거리${cut.length ? `<br>(${cut.join('·')} 빼고)` : ''}</span></div>
   </div>`;
 }
 let picList = [];
@@ -852,7 +862,7 @@ function toPart(k) {
   const partSlides = slideCap(r.n), allSlides = last ? slideCap(DAYS) : [];
   const whole = last ? `
     <h2>여섯 달, 세 갈래 길 전체</h2>
-    ${tilesHTML(DAYS, pathKm(R))}
+    ${tilesHTML(DAYS, pathKm(segIx()))}
     ${factsHTML(DAYS)}
     <div class="partSum">${SEGS.map((t, j) => { const q = range(j), im = q.n.find(x => x.img.length)?.img[0];
       return `<div class="pcard" style="--c:${t.color}">${im ? `<img src="${im.src}" alt="" loading="lazy">` : ''}<div><b>${t.name}</b>${md(q.a)} ~ ${md(q.b)} · ${q.n.length}일<br>${t.sub}</div><button data-k="${j}">이 길 다시 보기</button></div>`; }).join('')}</div>` : '';
@@ -860,7 +870,7 @@ function toPart(k) {
     <div class="kicker">${k + 1}부를 마치며<span class="badge">초안 1교 · 베타</span></div>
     <h1>${s.short}<br><span class="h1s">${md(r.a)} ~ ${md(r.b)} · ${r.n.length}일 · ${how}</span></h1>
     <p class="course">${course}</p>
-    ${tilesHTML(r.n, pathKm(segPts(k)))}
+    ${tilesHTML(r.n, pathKm(segIx(k)))}
     ${factsHTML(r.n)}
     ${pick.length ? `<div class="pics">${pick.map((q, i) => `<img src="${q.p.src}" data-i="${i}" alt="" loading="lazy">`).join('')}</div>` : ''}
     ${partSlides.length ? `<div class="slideBtns"><button class="go" id="slides">▶ ${k + 1}부 ${cnt(partSlides)} 슬라이드로 보기</button></div>` : ''}
